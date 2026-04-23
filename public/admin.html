@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdChat Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --yellow: #FFCC00;
+    --black: #0C0C0C;
+    --dark: #141414;
+    --dark2: #1E1E1E;
+    --dark3: #252525;
+    --gray: #888888;
+    --white: #FFFFFF;
+    --red: #ff4444;
+    --green: #00c864;
+    --font-head: 'Barlow Condensed', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--black); color: var(--white); font-family: var(--font-body); }
+
+  /* ─── LOGIN ─── */
+  #login-screen {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--black);
+  }
+  .login-box {
+    width: 360px;
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 2.5rem;
+  }
+  .login-logo {
+    font-family: var(--font-head);
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--yellow);
+    letter-spacing: 3px;
+    margin-bottom: 2rem;
+    text-align: center;
+  }
+  .login-logo span { color: var(--white); font-weight: 400; }
+
+  /* ─── INPUTS ─── */
+  label {
+    display: block;
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: .4rem;
+    margin-top: 1.2rem;
+  }
+  input[type=text], input[type=password], input[type=number], textarea, select {
+    width: 100%;
+    background: var(--dark2);
+    border: 1px solid #333;
+    color: var(--white);
+    padding: .75rem 1rem;
+    font-family: var(--font-body);
+    font-size: .9rem;
+    outline: none;
+    transition: border-color .2s;
+    border-radius: 2px;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--yellow); }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: var(--dark2); }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-block;
+    padding: .75rem 1.5rem;
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: .2s;
+  }
+  .btn-yellow { background: var(--yellow); color: var(--black); }
+  .btn-yellow:hover { background: #e6b800; }
+  .btn-outline { background: transparent; color: var(--yellow); border: 1px solid var(--yellow); }
+  .btn-outline:hover { background: var(--yellow); color: var(--black); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); font-size: .82rem; padding: .4rem .9rem; }
+  .btn-danger:hover { background: var(--red); color: var(--white); }
+  .btn-sm { padding: .4rem 1rem; font-size: .85rem; }
+  .btn-full { width: 100%; text-align: center; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ─── APP LAYOUT ─── */
+  #app { display: none; min-height: 100vh; }
+
+  nav {
+    background: var(--dark);
+    border-bottom: 1px solid var(--dark2);
+    padding: 1rem 2.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--yellow);
+    letter-spacing: 3px;
+  }
+  .nav-logo span { color: var(--gray); font-weight: 400; font-size: 1rem; margin-left: .5rem; }
+  .nav-right { display: flex; gap: 1rem; align-items: center; }
+  .nav-link {
+    font-size: .8rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gray);
+    cursor: pointer;
+    text-decoration: none;
+    transition: color .2s;
+  }
+  .nav-link:hover, .nav-link.active { color: var(--yellow); }
+
+  .content { padding: 2.5rem; max-width: 1200px; margin: 0 auto; }
+
+  /* ─── VIEWS ─── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ─── PAGE HEADER ─── */
+  .page-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--dark2);
+    padding-bottom: 1.5rem;
+  }
+  .page-header h2 {
+    font-family: var(--font-head);
+    font-size: 2rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ─── CAMPAIGN CARDS ─── */
+  .campaigns-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.2rem;
+  }
+  .campaign-card {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 1.5rem;
+    transition: border-color .2s;
+  }
+  .campaign-card:hover { border-color: #444; }
+  .cc-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+  .cc-client {
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--yellow);
+    margin-bottom: .3rem;
+  }
+  .cc-name {
+    font-family: var(--font-head);
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .cc-period { font-size: .8rem; color: var(--gray); margin-bottom: 1rem; }
+  .cc-link-box {
+    display: flex; align-items: center; gap: .5rem;
+    background: var(--dark2);
+    padding: .5rem .8rem;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+  .cc-link-url {
+    font-size: .75rem;
+    color: var(--gray);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .btn-copy {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--yellow);
+    font-size: .75rem;
+    font-family: var(--font-head);
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    padding: .2rem .5rem;
+    transition: .2s;
+  }
+  .btn-copy:hover { background: rgba(255,204,0,.1); }
+  .cc-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+  /* ─── FORM ─── */
+  .form-section {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .form-section-title {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--yellow);
+    margin-bottom: 1.5rem;
+    padding-bottom: .8rem;
+    border-bottom: 1px solid var(--dark2);
+  }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2rem; }
+  .form-actions { display: flex; gap: 1rem; align-items: center; margin-top: 2rem; }
+
+  /* ─── UPLOAD AREA ─── */
+  .upload-area {
+    border: 2px dashed #333;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    margin-bottom: 1rem;
+  }
+  .upload-area:hover { border-color: var(--yellow); background: rgba(255,204,0,.03); }
+  .upload-area.drag-over { border-color: var(--yellow); background: rgba(255,204,0,.07); }
+  .upload-icon { font-size: 2rem; margin-bottom: .5rem; }
+  .upload-label { font-size: .9rem; color: var(--gray); }
+  .upload-label strong { color: var(--yellow); }
+  #fileInput { display: none; }
+
+  /* ─── DYNAMIC ROWS ─── */
+  .dynamic-row {
+    display: flex; gap: .7rem; align-items: flex-end; margin-bottom: .6rem;
+  }
+  .dynamic-row input { flex: 1; margin-top: 0 !important; }
+  .btn-remove-row {
+    background: none; border: 1px solid #333; color: var(--gray);
+    width: 38px; height: 38px; cursor: pointer; font-size: 1rem;
+    transition: .2s; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-remove-row:hover { border-color: var(--red); color: var(--red); }
+  .btn-add-row {
+    background: none; border: 1px dashed #444; color: var(--gray);
+    font-size: .8rem; font-family: var(--font-body);
+    padding: .5rem 1rem; cursor: pointer; transition: .2s; margin-top: .5rem;
+  }
+  .btn-add-row:hover { border-color: var(--yellow); color: var(--yellow); }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--dark3);
+    border: 1px solid var(--dark2);
+    border-left: 3px solid var(--yellow);
+    padding: 1rem 1.5rem;
+    font-size: .9rem;
+    transform: translateX(200%);
+    transition: transform .3s;
+    z-index: 999;
+    min-width: 220px;
+  }
+  #toast.show { transform: translateX(0); }
+  #toast.error { border-left-color: var(--red); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--gray);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: .4; }
+  .empty-state h3 { font-family: var(--font-head); font-size: 1.3rem; color: #555; margin-bottom: .5rem; }
+
+  @media (max-width: 700px) {
+    .content { padding: 1.2rem; }
+    .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">AD<span>CHAT</span></div>
+    <label>Contraseña de administrador</label>
+    <input type="password" id="passwordInput" placeholder="••••••••" />
+    <div id="login-error" style="color:#ff4444;font-size:.8rem;margin-top:.5rem;display:none">Contraseña incorrecta</div>
+    <button class="btn btn-yellow btn-full" style="margin-top:1.5rem" onclick="login()">Ingresar</button>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <nav>
+    <div class="nav-logo">ADCHAT <span>Admin</span></div>
+    <div class="nav-right">
+      <span class="nav-link active" id="tab-campaigns" onclick="showView('campaigns')">Campañas</span>
+      <span class="nav-link" id="tab-new" onclick="showView('new-campaign')">+ Nueva</span>
+      <span class="nav-link" onclick="logout()" style="color:#555">Salir</span>
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <!-- Campaigns List View -->
+    <div class="view active" id="view-campaigns">
+      <div class="page-header">
+        <div>
+          <div style="font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:.3rem">Panel de Control</div>
+          <h2>Campañas</h2>
+        </div>
+        <button class="btn btn-yellow" onclick="showView('new-campaign')">+ Nueva Campaña</button>
+      </div>
+      <div id="campaigns-container">
+        <div class="empty-state">
+          <div class="empty-icon">📊</div>
+          <h3>Cargando campañas...</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- New / Edit Campaign View -->
+    <div class="view" id="view-new-campaign">
+      <div class="page-header">
+        <div>
+          <div style="font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:.3rem">Configuración</div>
+          <h2 id="form-title">Nueva Campaña</h2>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="showView('campaigns')">← Volver</button>
+      </div>
+
+      <form id="campaignForm" onsubmit="saveCampaign(event)">
+        <input type="hidden" id="editId" value="">
+
+        <!-- Basic Info -->
+        <div class="form-section">
+          <div class="form-section-title">Información General</div>
+          <div class="form-grid-2">
+            <div>
+              <label>Cliente *</label>
+              <input type="text" id="f-client" placeholder="ej. Audi México" required>
+            </div>
+            <div>
+              <label>Nombre de Campaña *</label>
+              <input type="text" id="f-name" placeholder="ej. AdChat Audi RS3" required>
+            </div>
+          </div>
+          <div>
+            <label>Período</label>
+            <input type="text" id="f-period" placeholder="ej. Marzo 19 a 31, 2026">
+          </div>
+        </div>
+
+        <!-- Excel Upload -->
+        <div class="form-section">
+          <div class="form-section-title">Subir Excel (opcional)</div>
+          <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()"
+               ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            <div class="upload-icon">📂</div>
+            <div class="upload-label"><strong>Haz clic o arrastra</strong> tu archivo Excel aquí</div>
+            <div class="upload-label" style="margin-top:.3rem;font-size:.75rem">Se llenará automáticamente lo que se pueda detectar</div>
+          </div>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+          <div id="upload-status" style="font-size:.82rem;color:var(--gray)"></div>
+        </div>
+
+        <!-- Metrics -->
+        <div class="form-section">
+          <div class="form-section-title">Métricas Principales</div>
+          <div class="form-grid-3">
+            <div>
+              <label>Impresiones Alcanzadas</label>
+              <input type="number" id="f-imp-actual" placeholder="394819">
+            </div>
+            <div>
+              <label>Objetivo Impresiones</label>
+              <input type="number" id="f-imp-goal" placeholder="385000">
+            </div>
+            <div>
+              <label>Frecuencia Promedio</label>
+              <input type="number" id="f-freq" placeholder="2.5" step="0.1">
+            </div>
+            <div>
+              <label>Tiempo de Interacción (seg)</label>
+              <input type="number" id="f-time" placeholder="42">
+            </div>
+            <div>
+              <label>Retención a 5s (%)</label>
+              <input type="number" id="f-retention" placeholder="63" step="0.1">
+            </div>
+            <div>
+              <label>País Principal</label>
+              <input type="text" id="f-country" placeholder="México">
+            </div>
+            <div>
+              <label>% en País Principal</label>
+              <input type="number" id="f-country-pct" placeholder="97.6" step="0.1">
+            </div>
+            <div>
+              <label>CTR Alcanzado (%)</label>
+              <input type="number" id="f-ctr-actual" placeholder="9.65" step="0.01">
+            </div>
+            <div>
+              <label>CTR Objetivo (%)</label>
+              <input type="number" id="f-ctr-goal" placeholder="6" step="0.1">
+            </div>
+          </div>
+        </div>
+
+        <!-- Cities -->
+        <div class="form-section">
+          <div class="form-section-title">Interacción por Ciudad</div>
+          <div id="cities-container"></div>
+          <button type="button" class="btn-add-row" onclick="addCityRow()">+ Agregar ciudad</button>
+        </div>
+
+        <!-- Buttons -->
+        <div class="form-section">
+          <div class="form-section-title">Interacción con Botones (Totales)</div>
+          <div id="buttons-container"></div>
+          <button type="button" class="btn-add-row" onclick="addButtonRow()">+ Agregar botón</button>
+        </div>
+
+        <!-- Top Sites -->
+        <div class="form-section">
+          <div class="form-section-title">Top Sitios con Más Impresiones</div>
+          <div id="sites-container"></div>
+          <button type="button" class="btn-add-row" onclick="addSiteRow()">+ Agregar sitio</button>
+        </div>
+
+        <!-- Insights -->
+        <div class="form-section">
+          <div class="form-section-title">Insights (máx. 3)</div>
+          <div id="insights-container"></div>
+          <button type="button" class="btn-add-row" onclick="addInsightRow()">+ Agregar insight</button>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-yellow" id="saveBtn">Guardar Campaña</button>
+          <button type="button" class="btn btn-outline" onclick="showView('campaigns')">Cancelar</button>
+          <span id="form-feedback" style="font-size:.85rem;color:var(--gray)"></span>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ─── AUTH ───
+let token = sessionStorage.getItem('admin_token') || '';
+
+async function login() {
+  const pw = document.getElementById('passwordInput').value;
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({password: pw})
+    });
+    if (!res.ok) {
+      document.getElementById('login-error').style.display = 'block';
+      return;
+    }
+    const data = await res.json();
+    token = data.token;
+    sessionStorage.setItem('admin_token', token);
+    showApp();
+  } catch {
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+document.getElementById('passwordInput')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') login();
+});
+
+function logout() {
+  sessionStorage.removeItem('admin_token');
+  token = '';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadCampaigns();
+}
+
+// Check if already logged in
+if (token) showApp();
+
+// ─── VIEWS ───
+function showView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById(`view-${view}`).classList.add('active');
+  const tab = document.getElementById(`tab-${view}`);
+  if (tab) tab.classList.add('active');
+
+  if (view === 'campaigns') loadCampaigns();
+  if (view === 'new-campaign') resetForm();
+}
+
+// ─── CAMPAIGNS LIST ───
+async function loadCampaigns() {
+  const container = document.getElementById('campaigns-container');
+  try {
+    const res = await fetch('/api/campaigns', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.status === 401) { logout(); return; }
+    const list = await res.json();
+
+    if (!list.length) {
+      container.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <h3>No hay campañas aún</h3>
+        <p>Crea tu primera campaña para generar un link para tu cliente.</p>
+      </div>`;
+      return;
+    }
+
+    const origin = window.location.origin;
+    container.innerHTML = `<div class="campaigns-grid">
+      ${list.map(c => `
+        <div class="campaign-card">
+          <div class="cc-header">
+            <div>
+              <div class="cc-client">${esc(c.client)}</div>
+              <div class="cc-name">${esc(c.campaignName)}</div>
+            </div>
+          </div>
+          <div class="cc-period">📅 ${esc(c.period || '—')}</div>
+          <div class="cc-link-box">
+            <div class="cc-link-url">${origin}/c/${c.id}</div>
+            <button class="btn-copy" onclick="copyLink('${origin}/c/${c.id}', this)">Copiar</button>
+          </div>
+          <div class="cc-actions">
+            <a class="btn btn-outline btn-sm" href="${origin}/c/${c.id}" target="_blank">Ver Dashboard →</a>
+            <button class="btn btn-outline btn-sm" onclick="editCampaign('${c.id}')">Editar</button>
+            <button class="btn btn-danger" onclick="deleteCampaign('${c.id}', this)">Eliminar</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+  } catch {
+    container.innerHTML = `<div class="empty-state"><h3>Error al cargar campañas</h3></div>`;
+  }
+}
+
+function copyLink(url, btn) {
+  navigator.clipboard.writeText(url).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copiado';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+
+async function deleteCampaign(id, btn) {
+  if (!confirm('¿Eliminar esta campaña? Esta acción no se puede deshacer.')) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/api/campaigns/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) { toast('Campaña eliminada'); loadCampaigns(); }
+    else toast('Error al eliminar', true);
+  } catch { toast('Error de red', true); }
+}
+
+// ─── FORM ───
+function resetForm() {
+  document.getElementById('editId').value = '';
+  document.getElementById('form-title').textContent = 'Nueva Campaña';
+  document.getElementById('campaignForm').reset();
+  document.getElementById('cities-container').innerHTML = '';
+  document.getElementById('buttons-container').innerHTML = '';
+  document.getElementById('sites-container').innerHTML = '';
+  document.getElementById('insights-container').innerHTML = '';
+  document.getElementById('upload-status').textContent = '';
+  // Add default rows
+  addCityRow(); addCityRow(); addCityRow();
+  addButtonRow(); addButtonRow(); addButtonRow();
+  addSiteRow(); addSiteRow(); addSiteRow();
+  addInsightRow();
+}
+
+async function editCampaign(id) {
+  try {
+    const res = await fetch(`/api/campaigns/${id}`, { headers: { 'Authorization': `Bearer ${token}` } });
+    const d = await res.json();
+    showView('new-campaign');
+
+    document.getElementById('editId').value = id;
+    document.getElementById('form-title').textContent = 'Editar Campaña';
+    document.getElementById('f-client').value = d.client || '';
+    document.getElementById('f-name').value = d.campaignName || '';
+    document.getElementById('f-period').value = d.period || '';
+
+    const m = d.metrics || {};
+    document.getElementById('f-imp-actual').value = m.impressionsActual || '';
+    document.getElementById('f-imp-goal').value = m.impressionsGoal || '';
+    document.getElementById('f-freq').value = m.frequency || '';
+    document.getElementById('f-time').value = m.avgInteractionTime || '';
+    document.getElementById('f-retention').value = m.retentionRate || '';
+    document.getElementById('f-country').value = m.country || '';
+    document.getElementById('f-country-pct').value = m.countryPct || '';
+    document.getElementById('f-ctr-actual').value = m.ctrActual || '';
+    document.getElementById('f-ctr-goal').value = m.ctrGoal || '';
+
+    document.getElementById('cities-container').innerHTML = '';
+    (d.cityData || []).forEach(c => addCityRow(c.city, c.total));
+
+    document.getElementById('buttons-container').innerHTML = '';
+    (d.buttonData || []).forEach(b => addButtonRow(b.name, b.total));
+
+    document.getElementById('sites-container').innerHTML = '';
+    (d.topSites || []).forEach(s => addSiteRow(s.url, s.impressions));
+
+    document.getElementById('insights-container').innerHTML = '';
+    (d.insights || []).forEach(i => addInsightRow(i.title, i.body));
+
+  } catch { toast('Error al cargar campaña', true); }
+}
+
+async function saveCampaign(e) {
+  e.preventDefault();
+  const btn = document.getElementById('saveBtn');
+  const feedback = document.getElementById('form-feedback');
+  btn.disabled = true;
+  feedback.textContent = 'Guardando...';
+
+  const id = document.getElementById('editId').value;
+  const payload = buildPayload();
+
+  try {
+    const url = id ? `/api/campaigns/${id}` : '/api/campaigns';
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error();
+    const saved = await res.json();
+    toast(id ? 'Campaña actualizada ✓' : 'Campaña creada ✓');
+    showView('campaigns');
+  } catch {
+    toast('Error al guardar', true);
+    feedback.textContent = '';
+    btn.disabled = false;
+  }
+}
+
+function buildPayload() {
+  const getVal = id => document.getElementById(id)?.value || '';
+  const getNum = id => parseFloat(getVal(id)) || null;
+
+  const cityRows = document.querySelectorAll('.city-row');
+  const cityData = [...cityRows].map(r => ({
+    city: r.querySelector('.r-city').value,
+    total: parseFloat(r.querySelector('.r-total').value) || 0
+  })).filter(c => c.city);
+
+  const btnRows = document.querySelectorAll('.btn-row');
+  const buttonData = [...btnRows].map(r => ({
+    name: r.querySelector('.r-name').value,
+    total: parseFloat(r.querySelector('.r-total').value) || 0
+  })).filter(b => b.name);
+
+  const siteRows = document.querySelectorAll('.site-row');
+  const topSites = [...siteRows].map(r => ({
+    url: r.querySelector('.r-url').value,
+    impressions: parseFloat(r.querySelector('.r-imp').value) || 0
+  })).filter(s => s.url);
+
+  const insightRows = document.querySelectorAll('.insight-row');
+  const insights = [...insightRows].map(r => ({
+    title: r.querySelector('.r-title').value,
+    body: r.querySelector('.r-body').value
+  })).filter(i => i.title);
+
+  return {
+    client: getVal('f-client'),
+    campaignName: getVal('f-name'),
+    period: getVal('f-period'),
+    metrics: {
+      impressionsActual: getNum('f-imp-actual'),
+      impressionsGoal: getNum('f-imp-goal'),
+      frequency: getNum('f-freq'),
+      avgInteractionTime: getNum('f-time'),
+      retentionRate: getNum('f-retention'),
+      country: getVal('f-country'),
+      countryPct: getNum('f-country-pct'),
+      ctrActual: getNum('f-ctr-actual'),
+      ctrGoal: getNum('f-ctr-goal')
+    },
+    cityData, buttonData, topSites, insights
+  };
+}
+
+// ─── DYNAMIC ROWS ───
+function addCityRow(city='', total='') {
+  const div = document.createElement('div');
+  div.className = 'dynamic-row city-row';
+  div.innerHTML = `
+    <input type="text" class="r-city" placeholder="Ciudad" value="${esc(city)}">
+    <input type="number" class="r-total" placeholder="Total interacciones" value="${total}">
+    <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()">✕</button>
+  `;
+  document.getElementById('cities-container').appendChild(div);
+}
+
+function addButtonRow(name='', total='') {
+  const div = document.createElement('div');
+  div.className = 'dynamic-row btn-row';
+  div.innerHTML = `
+    <input type="text" class="r-name" placeholder="Nombre del botón" value="${esc(name)}">
+    <input type="number" class="r-total" placeholder="Total interacciones" value="${total}">
+    <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()">✕</button>
+  `;
+  document.getElementById('buttons-container').appendChild(div);
+}
+
+function addSiteRow(url='', imp='') {
+  const div = document.createElement('div');
+  div.className = 'dynamic-row site-row';
+  div.innerHTML = `
+    <input type="text" class="r-url" placeholder="URL / App" value="${esc(url)}">
+    <input type="number" class="r-imp" placeholder="Impresiones" value="${imp}">
+    <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()">✕</button>
+  `;
+  document.getElementById('sites-container').appendChild(div);
+}
+
+function addInsightRow(title='', body='') {
+  const div = document.createElement('div');
+  div.className = 'form-section insight-row';
+  div.style.marginBottom = '.8rem';
+  div.innerHTML = `
+    <div style="display:flex;gap:.7rem;align-items:flex-start">
+      <div style="flex:1">
+        <label style="margin-top:0">Título del Insight</label>
+        <input type="text" class="r-title" placeholder="ej. Interés Técnico Prioritario" value="${esc(title)}">
+        <label>Descripción</label>
+        <textarea class="r-body" placeholder="Explica el insight...">${esc(body)}</textarea>
+      </div>
+      <button type="button" class="btn-remove-row" style="margin-top:1.2rem" onclick="this.parentElement.parentElement.remove()">✕</button>
+    </div>
+  `;
+  document.getElementById('insights-container').appendChild(div);
+}
+
+// ─── EXCEL UPLOAD ───
+function handleDragOver(e) { e.preventDefault(); document.getElementById('uploadArea').classList.add('drag-over'); }
+function handleDragLeave() { document.getElementById('uploadArea').classList.remove('drag-over'); }
+function handleDrop(e) { e.preventDefault(); handleDragLeave(); const f = e.dataTransfer.files[0]; if (f) processFile(f); }
+function handleFileUpload(e) { const f = e.target.files[0]; if (f) processFile(f); }
+
+function processFile(file) {
+  const status = document.getElementById('upload-status');
+  status.textContent = `Procesando ${file.name}...`;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'binary'});
+      let detected = 0;
+
+      // Try to auto-detect metrics from any sheet
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, {header:1});
+
+        rows.forEach(row => {
+          if (!Array.isArray(row)) return;
+          const rowStr = row.join(' ').toLowerCase();
+
+          // Cities detection
+          const cityMap = {
+            'ciudad de méxico': 'Ciudad de México', 'cdmx': 'Ciudad de México',
+            'puebla': 'Puebla', 'guadalajara': 'Guadalajara',
+            'monterrey': 'Monterrey', 'querétaro': 'Santiago de Querétaro',
+            'interlomas': 'Interlomas'
+          };
+
+          Object.entries(cityMap).forEach(([key, label]) => {
+            if (rowStr.includes(key)) {
+              const nums = row.filter(v => typeof v === 'number' && v > 0);
+              if (nums.length > 0) {
+                const total = nums.reduce((a,b) => a+b, 0);
+                addCityRow(label, total);
+                detected++;
+              }
+            }
+          });
+        });
+      });
+
+      status.textContent = detected > 0
+        ? `✓ Se detectaron ${detected} elementos. Revisa y ajusta los campos.`
+        : `Archivo cargado. Llena los campos manualmente (no se detectaron datos automáticamente).`;
+    } catch(err) {
+      status.textContent = 'Error al leer el archivo. Intenta con un formato .xlsx o .csv.';
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+// ─── UTILS ───
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${isError ? 'error' : ''}`;
+  setTimeout(() => t.className = '', 3000);
+}
+</script>
+</body>
+</html>

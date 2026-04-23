@@ -1,0 +1,15 @@
+name = "adchat-dashboard"
+compatibility_date = "2024-09-23"
+pages_build_output_dir = "public"
+
+# KV Namespace binding
+# After creating KV, replace YOUR_KV_NAMESPACE_ID with the real ID from Cloudflare dashboard
+[[kv_namespaces]]
+binding = "CAMPAIGNS_KV"
+id = "YOUR_KV_NAMESPACE_ID"
+
+# For local development
+# [[kv_namespaces]]
+# binding = "CAMPAIGNS_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+# preview_id = "YOUR_KV_PREVIEW_ID"

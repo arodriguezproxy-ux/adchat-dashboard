@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campaign Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --yellow: #FFCC00;
+    --yellow-dim: #E6B800;
+    --black: #0C0C0C;
+    --dark: #141414;
+    --dark2: #1E1E1E;
+    --gray: #888888;
+    --light: #F5F5F5;
+    --white: #FFFFFF;
+    --font-head: 'Barlow Condensed', sans-serif;
+    --font-body: 'Barlow', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── LOADING ─── */
+  #loading {
+    position: fixed; inset: 0; background: var(--black);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; transition: opacity .5s;
+  }
+  #loading .logo-loader {
+    font-family: var(--font-head); font-size: 2rem; font-weight: 900;
+    letter-spacing: 4px; color: var(--yellow); margin-bottom: 1rem;
+  }
+  #loading .bar {
+    width: 200px; height: 3px; background: var(--dark2); border-radius: 2px; overflow: hidden;
+  }
+  #loading .bar-fill {
+    height: 100%; background: var(--yellow); width: 0;
+    animation: load 1.5s ease forwards;
+  }
+  @keyframes load { to { width: 100%; } }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--yellow);
+    padding: 2rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; overflow: hidden;
+  }
+  .header-geo {
+    position: absolute; right: 0; bottom: 0;
+    width: 160px; height: 120px;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    background: var(--black);
+    opacity: .9;
+  }
+  .header-geo2 {
+    position: absolute; right: 60px; bottom: 0;
+    width: 80px; height: 60px;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    background: rgba(0,0,0,.25);
+  }
+  .header-left h1 {
+    font-family: var(--font-head);
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 900;
+    color: var(--black);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .header-left h1 span { font-weight: 400; font-style: italic; }
+  .period-badge {
+    display: inline-block;
+    border: 2px solid var(--black);
+    border-radius: 50px;
+    padding: .35rem 1.1rem;
+    font-family: var(--font-head);
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--black);
+    letter-spacing: 2px;
+    margin-top: .7rem;
+  }
+  .client-logo {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: .5rem 1.2rem;
+    z-index: 1;
+  }
+
+  /* ─── MAIN ─── */
+  main { padding: 2.5rem 3rem; max-width: 1400px; margin: 0 auto; }
+
+  /* ─── SECTION TITLE ─── */
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--yellow);
+    margin-bottom: 1.2rem;
+    display: flex; align-items: center; gap: .7rem;
+  }
+  .section-title::before {
+    content: '';
+    width: 24px; height: 3px;
+    background: var(--yellow);
+    display: block;
+  }
+
+  /* ─── KPI GRID ─── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.2rem;
+    margin-bottom: 3rem;
+  }
+
+  .kpi-card {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 1.8rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+    animation: fadeUp .6s both;
+  }
+  .kpi-card:hover { transform: translateY(-3px); border-color: var(--yellow); }
+  .kpi-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0;
+    width: 100%; height: 3px;
+    background: var(--yellow);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .3s;
+  }
+  .kpi-card:hover::after { transform: scaleX(1); }
+
+  .kpi-label {
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: .8rem;
+  }
+  .kpi-value {
+    font-family: var(--font-head);
+    font-size: clamp(2.2rem, 4vw, 3.5rem);
+    font-weight: 900;
+    color: var(--white);
+    line-height: 1;
+  }
+  .kpi-value.yellow { color: var(--yellow); }
+  .kpi-sub {
+    font-size: .8rem;
+    color: var(--gray);
+    margin-top: .5rem;
+  }
+  .kpi-badge {
+    display: inline-block;
+    background: rgba(255,204,0,.15);
+    color: var(--yellow);
+    border: 1px solid rgba(255,204,0,.3);
+    border-radius: 4px;
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .2rem .6rem;
+    margin-top: .6rem;
+  }
+  .kpi-badge.green {
+    background: rgba(0,200,100,.1);
+    color: #00c864;
+    border-color: rgba(0,200,100,.3);
+  }
+
+  /* ─── CHARTS GRID ─── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .chart-card {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 1.8rem;
+    animation: fadeUp .6s .2s both;
+  }
+  .chart-card h3 {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1.2rem;
+    color: var(--white);
+  }
+  .chart-wrap { position: relative; height: 260px; }
+
+  /* ─── BUTTONS CHART ─── */
+  .buttons-card {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 1.8rem;
+    margin-bottom: 3rem;
+    animation: fadeUp .6s .3s both;
+  }
+  .buttons-card h3 {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1.2rem;
+  }
+  .buttons-wrap { position: relative; height: 320px; }
+
+  /* ─── BOTTOM GRID ─── */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  /* ─── TABLE ─── */
+  .table-card {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 1.8rem;
+    animation: fadeUp .6s .4s both;
+  }
+  .table-card h3 {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 1.2rem;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gray);
+    border-bottom: 1px solid var(--dark2);
+    padding: .5rem 0 .8rem;
+  }
+  td {
+    padding: .7rem 0;
+    font-size: .88rem;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    color: #ccc;
+  }
+  td:last-child { text-align: right; font-weight: 600; color: var(--white); }
+  tr:hover td { background: rgba(255,255,255,.03); }
+
+  .rank {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px;
+    background: var(--dark2);
+    color: var(--yellow);
+    font-size: .7rem;
+    font-weight: 800;
+    border-radius: 3px;
+    margin-right: .5rem;
+  }
+  tr:first-child .rank { background: var(--yellow); color: var(--black); }
+
+  /* ─── INSIGHTS ─── */
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.2rem;
+    margin-bottom: 3rem;
+  }
+  .insight-card {
+    background: var(--dark);
+    border: 1px solid var(--dark2);
+    padding: 1.8rem;
+    position: relative;
+    animation: fadeUp .6s .5s both;
+  }
+  .insight-num {
+    font-family: var(--font-head);
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--yellow);
+    opacity: .2;
+    line-height: 1;
+    position: absolute;
+    top: .5rem; left: 1rem;
+  }
+  .insight-title {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--yellow);
+    margin-bottom: .6rem;
+    position: relative;
+    z-index: 1;
+    margin-top: 2.5rem;
+  }
+  .insight-body {
+    font-size: .88rem;
+    color: #aaa;
+    line-height: 1.6;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── CITY TABLE ─── */
+  .city-scroll { overflow-x: auto; }
+  .city-table th, .city-table td { padding: .6rem .7rem; font-size: .82rem; }
+  .city-table th:first-child, .city-table td:first-child { text-align: left; }
+  .city-table td:first-child { color: var(--gray); font-size: .78rem; }
+  .city-best { color: var(--yellow) !important; font-weight: 700 !important; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--dark);
+    border-top: 1px solid var(--dark2);
+    padding: 1.5rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: .78rem; color: var(--gray);
+  }
+  footer strong { color: var(--yellow); font-family: var(--font-head); font-weight: 700; letter-spacing: 2px; }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    main { padding: 1.5rem 1.2rem; }
+    header { padding: 1.5rem 1.2rem; }
+    .charts-row, .bottom-grid, .insights-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .header-left h1 { font-size: 1.6rem; }
+  }
+
+  /* ─── ERROR STATE ─── */
+  #error-state {
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 80vh; text-align: center;
+  }
+  #error-state h2 { font-family: var(--font-head); font-size: 2rem; color: var(--yellow); margin-bottom: 1rem; }
+  #error-state p { color: var(--gray); }
+</style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loading">
+  <div class="logo-loader">ADCHAT</div>
+  <div class="bar"><div class="bar-fill"></div></div>
+</div>
+
+<!-- Header -->
+<header id="site-header" style="display:none">
+  <div class="header-left">
+    <h1><span>AD</span>CHAT <span id="h-client">—</span></h1>
+    <div class="period-badge" id="h-period">—</div>
+  </div>
+  <div class="client-logo" id="h-brand">—</div>
+  <div class="header-geo"></div>
+  <div class="header-geo2"></div>
+</header>
+
+<!-- Main dashboard -->
+<main id="dashboard-content" style="display:none">
+
+  <!-- KPIs -->
+  <div class="section-title" style="margin-top:2rem">Métricas Principales</div>
+  <div class="kpi-grid" id="kpi-grid">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- Charts row -->
+  <div class="section-title">Rendimiento de Campaña</div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Impresiones · Objetivo vs Alcanzado</h3>
+      <div class="chart-wrap"><canvas id="chartImpresiones"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Interacción por Ciudad</h3>
+      <div class="chart-wrap"><canvas id="chartCiudades"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Buttons interaction -->
+  <div class="section-title">Interacción con Botones</div>
+  <div class="buttons-card">
+    <h3>Total de Interacciones por Botón</h3>
+    <div class="buttons-wrap"><canvas id="chartBotones"></canvas></div>
+  </div>
+
+  <!-- Bottom: sites + city table -->
+  <div class="section-title">Detalle de Datos</div>
+  <div class="bottom-grid">
+    <div class="table-card">
+      <h3>Top Sitios con Más Impresiones</h3>
+      <table id="sitesTable">
+        <thead><tr><th>App / URL</th><th style="text-align:right">Impresiones</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="table-card">
+      <h3>Interacción por Ciudad (Total)</h3>
+      <div class="city-scroll">
+        <table class="city-table" id="cityTable">
+          <thead><tr><th>Ciudad</th><th style="text-align:right">Interacciones</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-title">Insights</div>
+  <div class="insights-grid" id="insights-grid">
+    <!-- populated by JS -->
+  </div>
+
+</main>
+
+<!-- Error state -->
+<div id="error-state" style="display:flex">
+  <h2>Campaña no encontrada</h2>
+  <p>El enlace puede haber expirado o es incorrecto.</p>
+</div>
+
+<footer id="site-footer" style="display:none">
+  <span>Reporte generado por <strong>ADCHAT</strong></span>
+  <span id="footer-date">—</span>
+</footer>
+
+<script>
+const YELLOW = '#FFCC00';
+const YELLOW_DIM = 'rgba(255,204,0,0.15)';
+const GRAY = '#444';
+const WHITE = '#FFFFFF';
+
+// Chart.js global defaults
+Chart.defaults.color = '#888';
+Chart.defaults.borderColor = '#1E1E1E';
+Chart.defaults.font.family = "'Barlow Condensed', sans-serif";
+
+async function init() {
+  const path = window.location.pathname;
+  const id = path.split('/').filter(Boolean).pop();
+  
+  if (!id || id === 'dashboard') {
+    showError();
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/campaigns/${id}`);
+    if (!res.ok) throw new Error('Not found');
+    const data = await res.json();
+    render(data);
+  } catch (e) {
+    showError();
+  }
+}
+
+function showError() {
+  document.getElementById('loading').style.opacity = 0;
+  setTimeout(() => {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('error-state').style.display = 'flex';
+  }, 600);
+}
+
+function fmt(n) {
+  if (n === undefined || n === null) return '—';
+  return Number(n).toLocaleString('es-MX');
+}
+
+function render(d) {
+  // Header
+  document.getElementById('h-client').textContent = d.campaignName || 'Campaña';
+  document.getElementById('h-period').textContent = d.period || '—';
+  document.getElementById('h-brand').textContent = d.client || '—';
+  document.title = `${d.client || 'AdChat'} – ${d.campaignName || 'Reporte'}`;
+
+  // KPIs
+  const kpiData = [
+    {
+      label: 'Impresiones',
+      value: fmt(d.metrics?.impressionsActual),
+      sub: `Objetivo: ${fmt(d.metrics?.impressionsGoal)}`,
+      badge: d.metrics?.impressionsActual && d.metrics?.impressionsGoal
+        ? `${Math.round(d.metrics.impressionsActual / d.metrics.impressionsGoal * 100)}% del objetivo`
+        : null,
+      badgeClass: 'green'
+    },
+    {
+      label: 'Frecuencia Promedio',
+      value: d.metrics?.frequency || '—',
+      sub: 'Exposiciones por usuario',
+      badge: null
+    },
+    {
+      label: 'Tiempo de Interacción',
+      value: `${d.metrics?.avgInteractionTime || '—'}s`,
+      sub: 'Promedio por usuario',
+      badge: 'Por encima del promedio',
+      badgeClass: 'green'
+    },
+    {
+      label: 'Retención a 5s',
+      value: `${d.metrics?.retentionRate || '—'}%`,
+      sub: 'Usuarios que permanecieron',
+      badge: null
+    },
+    {
+      label: 'País Principal',
+      value: `${d.metrics?.countryPct || '—'}%`,
+      sub: d.metrics?.country || '—',
+      badge: 'Segmentación precisa',
+      badgeClass: ''
+    },
+    {
+      label: 'CTR',
+      value: `${d.metrics?.ctrActual || '—'}%`,
+      sub: `Objetivo: ${d.metrics?.ctrGoal || '—'}%`,
+      badge: d.metrics?.ctrActual && d.metrics?.ctrGoal
+        ? `+${((d.metrics.ctrActual / d.metrics.ctrGoal - 1) * 100).toFixed(0)}% sobre objetivo`
+        : null,
+      badgeClass: 'green'
+    }
+  ];
+
+  const kpiGrid = document.getElementById('kpi-grid');
+  kpiGrid.innerHTML = kpiData.map((k, i) => `
+    <div class="kpi-card" style="animation-delay:${i * 0.08}s">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value yellow">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      ${k.badge ? `<div class="kpi-badge ${k.badgeClass || ''}">${k.badge}</div>` : ''}
+    </div>
+  `).join('');
+
+  // Chart 1: Impresiones
+  if (d.metrics?.impressionsActual) {
+    new Chart(document.getElementById('chartImpresiones'), {
+      type: 'bar',
+      data: {
+        labels: ['Impresiones'],
+        datasets: [
+          { label: 'Objetivo', data: [d.metrics.impressionsGoal], backgroundColor: '#2a2a2a', borderColor: '#444', borderWidth: 1 },
+          { label: 'Alcanzado', data: [d.metrics.impressionsActual], backgroundColor: YELLOW, borderColor: YELLOW, borderWidth: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#888', font: { size: 12 } } } },
+        scales: {
+          y: { grid: { color: '#1E1E1E' }, ticks: { color: '#666' } },
+          x: { grid: { display: false }, ticks: { color: '#666' } }
+        }
+      }
+    });
+  }
+
+  // Chart 2: Ciudades
+  if (d.cityData && d.cityData.length) {
+    const cities = d.cityData;
+    const labels = cities.map(c => c.city);
+    const totals = cities.map(c => c.total);
+    const colors = [YELLOW, '#E6B800', '#CC9900', '#997300', '#664D00', '#331F00'];
+    new Chart(document.getElementById('chartCiudades'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Interacciones',
+          data: totals,
+          backgroundColor: colors,
+          borderRadius: 3
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: '#1E1E1E' }, ticks: { color: '#666' } },
+          y: { grid: { display: false }, ticks: { color: '#999', font: { size: 11 } } }
+        }
+      }
+    });
+  }
+
+  // Chart 3: Botones
+  if (d.buttonData && d.buttonData.length) {
+    const buttons = d.buttonData.sort((a,b) => b.total - a.total);
+    new Chart(document.getElementById('chartBotones'), {
+      type: 'bar',
+      data: {
+        labels: buttons.map(b => b.name),
+        datasets: [{
+          label: 'Interacciones',
+          data: buttons.map(b => b.total),
+          backgroundColor: buttons.map((b, i) => i === 0 ? YELLOW : `rgba(255,204,0,${0.6 - i * 0.05})`),
+          borderRadius: 3
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: '#1E1E1E' }, ticks: { color: '#666' } },
+          x: { grid: { display: false }, ticks: { color: '#999', font: { size: 11 }, maxRotation: 30 } }
+        }
+      }
+    });
+  }
+
+  // Top Sites Table
+  if (d.topSites && d.topSites.length) {
+    const tbody = document.querySelector('#sitesTable tbody');
+    tbody.innerHTML = d.topSites.map((s, i) => `
+      <tr>
+        <td><span class="rank">${i+1}</span>${s.url}</td>
+        <td>${fmt(s.impressions)}</td>
+      </tr>
+    `).join('');
+  }
+
+  // City totals table
+  if (d.cityData && d.cityData.length) {
+    const sorted = [...d.cityData].sort((a,b) => b.total - a.total);
+    const max = sorted[0].total;
+    const tbody = document.querySelector('#cityTable tbody');
+    tbody.innerHTML = sorted.map(c => `
+      <tr>
+        <td>${c.city}</td>
+        <td class="${c.total === max ? 'city-best' : ''}">${fmt(c.total)}</td>
+      </tr>
+    `).join('');
+  }
+
+  // Insights
+  if (d.insights && d.insights.length) {
+    const grid = document.getElementById('insights-grid');
+    grid.innerHTML = d.insights.map((ins, i) => `
+      <div class="insight-card">
+        <div class="insight-num">${i+1}</div>
+        <div class="insight-title">${ins.title}</div>
+        <div class="insight-body">${ins.body}</div>
+      </div>
+    `).join('');
+  }
+
+  // Footer
+  const now = new Date();
+  document.getElementById('footer-date').textContent =
+    `Generado el ${now.toLocaleDateString('es-MX', { day:'2-digit', month:'long', year:'numeric' })}`;
+
+  // Show everything
+  document.getElementById('loading').style.opacity = 0;
+  setTimeout(() => {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('site-header').style.display = 'flex';
+    document.getElementById('dashboard-content').style.display = 'block';
+    document.getElementById('error-state').style.display = 'none';
+    document.getElementById('site-footer').style.display = 'flex';
+  }, 800);
+}
+
+init();
+</script>
+</body>
+</html>

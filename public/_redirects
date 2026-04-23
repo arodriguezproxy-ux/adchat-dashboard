@@ -1,0 +1,7 @@
+# Cloudflare Pages _redirects
+
+# Client dashboard - all /c/:id routes serve dashboard.html (JS reads the ID)
+/c/*  /dashboard.html  200
+
+# Admin shortcut
+/  /admin.html  302
